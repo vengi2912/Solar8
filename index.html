@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Musiri Solar Quotation & Design Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<header class="top-bar"><div class="brand"><span class="brand-mark">☀</span><div><h1>Musiri Solar Quotation &amp; Design</h1><p class="tagline">Roof footprint → solar sizing → generation → On-grid / Hybrid / Off-grid quotation</p></div></div></header>
+<section class="hero"><div class="hero-inner"><span class="eyebrow">TRICHY · MUSIRI · PRELIMINARY ENGINEERING ESTIMATE</span><h2 class="hero-title">Upload the customer's roof footprint. <span class="accent">Generate a professional solar proposal.</span></h2><div class="hero-steps"><div class="hero-step"><span class="hs-num">1</span><span>Upload KML/KMZ footprint</span></div><div class="hero-step"><span class="hs-num">2</span><span>Enter consumption &amp; backup requirement</span></div><div class="hero-step"><span class="hs-num">3</span><span>Compare 3 system types &amp; export quotation PDF</span></div></div></div></section>
+<main class="grid">
+<section class="panel input-panel" id="input-panel">
+<h2><span class="step">01</span> Customer &amp; site</h2>
+<div class="field-row"><label>Customer name<input id="customerName" placeholder="e.g. Venkatesan"></label><label>Phone<input id="customerPhone" placeholder="e.g. 9876543210"></label></div>
+<label>Site / address<textarea id="customerAddress" rows="2" placeholder="House / building, Musiri, Trichy, Tamil Nadu"></textarea></label>
+<div class="field-row"><label>Latitude<input type="number" id="lat" step="0.000001" placeholder="Auto from KML"></label><label>Longitude<input type="number" id="lon" step="0.000001" placeholder="Auto from KML"></label></div><button type="button" id="locateSiteBtn" class="map-btn">📍 Go to coordinates</button>
+<label class="file-field">Building / roof footprint (KML or KMZ)<input type="file" id="kmlFile" accept=".kml,.kmz"><span class="file-hint" id="kmlHint">Trace the roof polygon in Google Earth → Save Place As → KML/KMZ.</span></label>
+<div class="map-switch"><span>Map view:</span><button type="button" id="streetBtn" class="map-btn active">🗺 Street</button><button type="button" id="satelliteBtn" class="map-btn">🛰 Satellite</button></div><div class="map-tools">
+<button type="button" id="drawRoofBtn" class="map-btn">✏ Draw roof on map</button>
+<button type="button" id="finishRoofBtn" class="map-btn" disabled>✓ Finish polygon</button>
+<button type="button" id="cancelRoofBtn" class="map-btn secondary" disabled>Cancel</button>
+<button type="button" id="clearRoofBtn" class="map-btn secondary">Clear</button>
+</div>
+<p class="section-hint">No KML? Use <b>Draw roof on map</b>, click each roof corner, then press <b>Finish polygon</b>. The area and solar sizing will update automatically.</p>
+<div id="map"></div><div class="readout-line" id="areaReadout">Footprint area — awaiting KML or manual drawing</div>
+<h2><span class="step">02</span> Electricity &amp; design inputs</h2>
+<div class="field-row"><label>Monthly EB consumption (units)<input type="number" id="monthlyUnits" value="600" min="0"></label><label>Current electricity tariff (₹/unit)<input type="number" id="tariff" value="6.50" step="0.01" min="0"></label></div>
+<div class="field-row"><label>Panel wattage (W)<input type="number" id="panelW" value="550" min="100"></label><label>Panel area (m²)<input type="number" id="panelArea" value="2.58" step="0.01"></label></div>
+<div class="field-row"><label>Usable roof factor<input type="range" id="packing" min="0.40" max="0.85" step="0.05" value="0.65"><span id="packingVal">65%</span></label><label>Performance ratio<input type="range" id="prBase" min="0.65" max="0.90" step="0.01" value="0.78"><span id="prVal">78%</span></label></div>
+<p class="section-hint">For a preliminary quote, 60–70% usable roof is a sensible starting assumption. Final panel layout must be checked on site.</p>
+<h2><span class="step">03</span> System pricing — INR</h2>
+<div class="field-row"><label>On-grid rate (₹/kWp)<input type="number" id="ongridRate" value="60000" step="1000"></label><label>Hybrid rate (₹/kWp)<input type="number" id="hybridRate" value="75000" step="1000"></label></div>
+<div class="field-row"><label>Off-grid rate (₹/kWp)<input type="number" id="offgridRate" value="70000" step="1000"></label><label>Battery cost (₹/kWh)<input type="number" id="batteryRate" value="12000" step="500"></label></div>
+<div class="field-row"><label>Installation / civil allowance (₹)<input type="number" id="installationCost" value="25000" step="1000"></label><label>Annual AMC — on-grid (₹)<input type="number" id="amcOnGrid" value="5000" step="500"></label></div>
+<div class="field-row"><label>Editable on-grid subsidy (₹)<input type="number" id="subsidy" value="0" step="1000" min="0"></label><label>Quotation validity (days)<input type="number" id="validityDays" value="15" min="1"></label></div>
+<div class="field-row"><label>Annual AMC — hybrid/off-grid (₹)<input type="number" id="amcHybrid" value="7500" step="500"></label><label>GST (%)<input type="number" id="gst" value="0" step="1" min="0"></label></div>
+<p class="section-hint">These are editable business rates, not market-price claims. Update them to your supplier's current pricing before issuing a final quote.</p>
+<h2><span class="step">04</span> Battery / backup</h2>
+<div class="field-row"><label>Critical backup load (kW)<input type="number" id="backupLoad" value="2" step="0.1" min="0"></label><label>Required backup (hours)<input type="number" id="backupHours" value="5" step="0.5" min="0"></label></div>
+<div class="field-row"><label>Battery usable DoD<input type="range" id="batteryDod" min="0.70" max="0.95" step="0.01" value="0.90"><span id="batteryDodVal">90%</span></label><label>Battery round-trip efficiency<input type="range" id="batteryEff" min="0.80" max="0.98" step="0.01" value="0.92"><span id="batteryEffVal">92%</span></label></div>
+<h2><span class="step">05</span> Quotation details</h2>
+<div class="field-row"><label>Company name<input id="companyName" value="Musiri Solar Energy"></label><label>Proposal / quotation no.<input id="proposalNo" placeholder="Auto-generated"></label></div>
+<div class="field-row"><label>Company phone<input id="companyPhone" placeholder="Your business phone"></label><label>Company email<input id="companyEmail" placeholder="Your business email"></label></div>
+<label>Company address<textarea id="companyAddress" rows="2" placeholder="Office address, Musiri, Trichy, Tamil Nadu"></textarea></label>
+<div class="field-row"><label>Payment terms<textarea id="paymentTerms" rows="3">70% advance with purchase order
+25% against installation of system
+5% against net-meter installation / final commissioning</textarea></label><label>Warranty terms<textarea id="warrantyTerms" rows="3">Solar panels: enter applicable manufacturer warranty
+Inverter: enter applicable manufacturer warranty
+Installation workmanship: enter applicable warranty</textarea></label></div>
+<label>Terms &amp; conditions<textarea id="termsConditions" rows="3">Final design and pricing are subject to site survey, structural verification, electrical inspection, applicable utility requirements and final equipment selection.</textarea></label>
+<button id="runBtn" class="run-btn" disabled>Generate detailed solar quotation</button><p class="status" id="statusMsg">Upload a footprint to begin.</p>
+</section>
+<section class="panel results-panel" id="results-panel" hidden>
+<h2><span class="step">06</span> Site analysis &amp; recommendation</h2>
+<div class="headline-card"><span class="headline-label">Recommended system</span><span class="headline-value" id="hRecommended">—</span><span class="headline-sub" id="hRecommendedSub">—</span></div>
+<div class="meter-grid"><div class="meter"><span class="meter-icon">▢</span><span class="meter-label">Roof area</span><span class="meter-value" id="mRoof">—</span></div><div class="meter"><span class="meter-icon">▦</span><span class="meter-label">Estimated panels</span><span class="meter-value" id="mPanels">—</span></div><div class="meter"><span class="meter-icon">⚡</span><span class="meter-label">Roof maximum</span><span class="meter-value" id="mRoofMax">—</span></div><div class="meter"><span class="meter-icon">☼</span><span class="meter-label">Annual generation</span><span class="meter-value" id="mAnnual">—</span></div><div class="meter"><span class="meter-icon">↺</span><span class="meter-label">Annual bill offset</span><span class="meter-value" id="mSavings">—</span></div><div class="meter"><span class="meter-icon">⏱</span><span class="meter-label">Generation / kWp</span><span class="meter-value" id="mYield">—</span></div></div>
+<h3 class="group-title">Quotation comparison</h3><div class="quote-grid" id="quoteGrid"></div>
+<h3 class="group-title">Monthly generation</h3><canvas id="monthlyChart" height="110"></canvas>
+<h3 class="group-title">Monthly solar resource &amp; temperature</h3><canvas id="climateChart" height="110"></canvas>
+<h3 class="group-title">Monthly generation table</h3><div class="table-scroll"><table class="data-table" id="monthlyTable"></table></div>
+<div class="report-actions"><button id="downloadPdf">⬇ Download customer quotation PDF</button><button id="downloadCsv">⬇ Download CSV data</button></div>
+<p class="disclaimer" id="disclaimer"></p>
+</section></main>
+<footer>Solar resource: NASA POWER → Open-Meteo → PVGIS fallback. Footprint from customer KML/KMZ. This is a preliminary engineering/quotation tool. Final system size, structure, electrical protection, TANGEDCO approvals/net-metering, roof condition, shading and pricing must be verified during site survey before contract.</footer>
+<script src="app.js"></script></body></html>
